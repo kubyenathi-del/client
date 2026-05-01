@@ -546,36 +546,13 @@ class RideService {
   }
 
   /**
-   * Create ride request in Firestore
-   * Creates BOTH rideRequests and rides documents
+   * @deprecated Use createOrder from orderService instead
+   * This method is kept for backward compatibility but should not be used
+   * All new orders should go through the unified orders collection
    */
-  async createRideRequest(data: RideRequestData): Promise<string> {
-    try {
-      // Generate a unique ride ID
-      const rideId = `ride_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
-
-      // Create rideRequests document
-      const rideRequestsRef = collection(db, 'rideRequests');
-      await addDoc(rideRequestsRef, {
-        ...data,
-        rideId,
-        createdAt: serverTimestamp()
-      });
-
-      // Create rides document
-      const ridesRef = collection(db, 'rides');
-      const rideDocRef = await addDoc(ridesRef, {
-        ...data,
-        rideId,
-        status: 'pending',
-        createdAt: serverTimestamp()
-      });
-
-      return rideDocRef.id;
-    } catch (error) {
-      console.error('Error creating ride request:', error);
-      throw error;
-    }
+  async createRideRequest(_data: RideRequestData): Promise<string> {
+    console.warn('[v0] DEPRECATED: createRideRequest is deprecated. Use createOrder from orderService instead.');
+    throw new Error('createRideRequest is deprecated. Use createOrder from orderService instead.');
   }
 
   /**

@@ -20,15 +20,19 @@ export type OrderStatus =
   | 'completed'         // Order completed
   | 'cancelled';        // Order cancelled
 
-// Service types supported
+// Service types supported (matches your exact specification)
 export type ServiceType = 
-  | 'ride' 
-  | 'food' 
-  | 'clothes' 
-  | 'hardware' 
-  | 'package' 
-  | 'towing' 
-  | 'truck';
+  | 'ride'           // Ride path
+  | 'courier'        // Clothes, foodies, and send my package path
+  | 'delivery'       // Hardware path
+  | 'delivery_truck' // Truck delivery path
+  | 'towing';        // Towing path
+
+// Category types for courier and delivery
+export type CategoryType = 'food' | 'clothes' | 'package' | 'hardware';
+
+// SubType for vehicle class
+export type SubType = string; // e.g., "economy", "premium", "motorbike", "flatbed", etc.
 
 // Location structure
 export interface OrderLocation {
@@ -97,25 +101,71 @@ export interface TruckDetails {
   };
 }
 
-// Unified Order structure
+// Unified Order structure (matches your exact specification)
 export interface Order {
   id?: string;
-  userId: string;
-  serviceType: ServiceType;
-  status: OrderStatus;
   
-  // Locations
-  pickup: OrderLocation;
-  dropoff: OrderLocation;
+  // REQUIRED: Service identification (exact spec)
+  serviceType: ServiceType;
+  category?: CategoryType;  // Required for courier → "food"|"clothes"|"package", delivery → "hardware"
+  subType?: SubType;        // Vehicle class: "economy", "premium", "motorbike", "flatbed", etc.
+  selectedVehicle?: string; // pricingCategory
+  
+  // Locations (exact spec)
+  pickupAddress: string;
+  destinationAddress: string;
+  pickupLat: number | null;
+  pickupLng: number | null;
+  dropLat: number | null;
+  dropLng: number | null;
+  
+  // Legacy location format (for backward compatibility)
+  pickup?: OrderLocation;
+  dropoff?: OrderLocation;
   stops?: OrderLocation[];
   
-  // Vehicle/category selection
-  vehicleCategory: string;
-  vehicleTitle: string;
+  // Store-specific (for food, clothes, hardware)
+  items?: CartItem[];
+  kg?: string;
   
-  // Pricing
-  price: number;
-  currency: string;
+  // Vehicle/truck specific
+  truckType?: string;
+  vehicleType?: string;
+  
+  // Pricing (exact spec)
+  fee?: number;
+  subtotal?: number;
+  total?: number;
+  price?: number;
+  currency?: string;
+  
+  // Trip info (exact spec)
+  estimatedTime?: number;
+  estimatedDuration?: number;
+  estimatedDistance?: number;
+  
+  // Store info (exact spec)
+  storeId?: string;
+  storeName?: string;
+  
+  // User info (exact spec)
+  userId: string;
+  userName?: string;
+  userEmail?: string;
+  
+  // Driver info (exact spec)
+  driverId?: string | null;
+  driverStatus?: 'waiting' | 'searching' | 'assigned';
+  driver?: DriverInfo;
+  
+  // Status (exact spec)
+  status: OrderStatus;
+  
+  // Legacy fields for backward compatibility
+  vehicleCategory?: string;
+  vehicleTitle?: string;
+  paymentMethod?: string;
+  paymentStatus?: 'pending' | 'paid' | 'failed' | 'refunded';
   priceBreakdown?: {
     baseFare: number;
     distance: number;
@@ -125,22 +175,11 @@ export interface Order {
     serviceFee?: number;
   };
   
-  // Trip info
-  estimatedDuration: number; // in minutes
-  estimatedDistance?: number; // in km
-  
-  // Payment
-  paymentMethod: string;
-  paymentStatus: 'pending' | 'paid' | 'failed' | 'refunded';
-  
-  // Driver (populated when accepted)
-  driver?: DriverInfo;
-  
   // Service-specific data
-  cartItems?: CartItem[];           // For food/clothes/hardware
-  packageDetails?: PackageDetails;  // For package delivery
-  towingDetails?: TowingDetails;    // For towing
-  truckDetails?: TruckDetails;      // For truck/moving
+  cartItems?: CartItem[];
+  packageDetails?: PackageDetails;
+  towingDetails?: TowingDetails;
+  truckDetails?: TruckDetails;
   
   // Promo/discount
   promoCode?: string;
@@ -160,24 +199,70 @@ export interface Order {
   review?: string;
 }
 
-// Input for creating a new order
+// Input for creating a new order (matches your exact specification)
 export interface CreateOrderInput {
+  // Required fields
   userId: string;
+  userName?: string;
+  userEmail?: string;
   serviceType: ServiceType;
-  pickup: OrderLocation;
-  dropoff: OrderLocation;
+  
+  // Category is REQUIRED for courier and delivery
+  category?: CategoryType;
+  
+  // SubType for vehicle class
+  subType?: SubType;
+  
+  // Selected vehicle (pricingCategory)
+  selectedVehicle?: string;
+  
+  // Locations (new format)
+  pickupAddress: string;
+  destinationAddress: string;
+  pickupLat?: number | null;
+  pickupLng?: number | null;
+  dropLat?: number | null;
+  dropLng?: number | null;
+  
+  // Legacy location format (for backward compatibility)
+  pickup?: OrderLocation;
+  dropoff?: OrderLocation;
   stops?: OrderLocation[];
-  vehicleCategory: string;
-  vehicleTitle: string;
-  price: number;
+  
+  // Store-specific
+  items?: CartItem[];
+  kg?: string;
+  storeId?: string;
+  storeName?: string;
+  
+  // Vehicle/truck specific
+  truckType?: string;
+  vehicleType?: string;
+  
+  // Pricing
+  fee?: number;
+  subtotal?: number;
+  total?: number;
+  price?: number;
   currency?: string;
-  estimatedDuration: number;
+  
+  // Trip info
+  estimatedTime?: number;
+  estimatedDuration?: number;
   estimatedDistance?: number;
-  paymentMethod: string;
+  
+  // Legacy fields
+  vehicleCategory?: string;
+  vehicleTitle?: string;
+  paymentMethod?: string;
+  
+  // Service-specific data
   cartItems?: CartItem[];
   packageDetails?: PackageDetails;
   towingDetails?: TowingDetails;
   truckDetails?: TruckDetails;
+  
+  // Promo
   promoCode?: string;
   promoDiscount?: number;
   notes?: string;
@@ -185,36 +270,90 @@ export interface CreateOrderInput {
 
 /**
  * Create a new order in the unified orders collection
+ * Uses the EXACT document structure specified
  */
 export async function createOrder(input: CreateOrderInput): Promise<string> {
-  const order: Omit<Order, 'id'> = {
-    userId: input.userId,
+  // Build the order document with exact structure from specification
+  const order: Record<string, unknown> = {
+    // Service identification (REQUIRED)
     serviceType: input.serviceType,
+    
+    // Category (REQUIRED for courier and delivery)
+    ...(input.category && { category: input.category }),
+    
+    // SubType - vehicle class
+    ...(input.subType && { subType: input.subType }),
+    
+    // Selected vehicle (pricingCategory)
+    ...(input.selectedVehicle && { selectedVehicle: input.selectedVehicle }),
+    
+    // Locations (exact spec format)
+    pickupAddress: input.pickupAddress || input.pickup?.address || '',
+    destinationAddress: input.destinationAddress || input.dropoff?.address || '',
+    pickupLat: input.pickupLat ?? input.pickup?.lat ?? null,
+    pickupLng: input.pickupLng ?? input.pickup?.lng ?? null,
+    dropLat: input.dropLat ?? input.dropoff?.lat ?? null,
+    dropLng: input.dropLng ?? input.dropoff?.lng ?? null,
+    
+    // Items for store-based orders (food, clothes, hardware)
+    ...(input.items && input.items.length > 0 && { items: input.items }),
+    ...(input.cartItems && input.cartItems.length > 0 && { items: input.cartItems }),
+    ...(input.kg && { kg: input.kg }),
+    
+    // Vehicle/truck specific
+    ...(input.truckType && { truckType: input.truckType }),
+    ...(input.vehicleType && { vehicleType: input.vehicleType }),
+    
+    // Pricing (exact spec)
+    fee: input.fee || input.price || 0,
+    subtotal: input.subtotal || 0,
+    total: input.total || input.price || 0,
+    
+    // Trip info
+    estimatedTime: input.estimatedTime || input.estimatedDuration || 0,
+    
+    // Store info
+    ...(input.storeId && { storeId: input.storeId }),
+    ...(input.storeName && { storeName: input.storeName }),
+    
+    // User info (REQUIRED)
+    userId: input.userId,
+    ...(input.userName && { userName: input.userName }),
+    ...(input.userEmail && { userEmail: input.userEmail }),
+    
+    // Driver info (initial state)
+    driverId: null,
+    driverStatus: 'waiting',
+    
+    // Status (REQUIRED)
     status: 'pending',
-    pickup: input.pickup,
-    dropoff: input.dropoff,
-    stops: input.stops,
-    vehicleCategory: input.vehicleCategory,
-    vehicleTitle: input.vehicleTitle,
-    price: input.price,
-    currency: input.currency || 'ZAR',
-    estimatedDuration: input.estimatedDuration,
-    estimatedDistance: input.estimatedDistance,
-    paymentMethod: input.paymentMethod,
-    paymentStatus: 'pending',
-    cartItems: input.cartItems,
-    packageDetails: input.packageDetails,
-    towingDetails: input.towingDetails,
-    truckDetails: input.truckDetails,
-    promoCode: input.promoCode,
-    promoDiscount: input.promoDiscount,
-    notes: input.notes,
+    
+    // Timestamp
     createdAt: serverTimestamp(),
+    
+    // Legacy fields for backward compatibility
+    ...(input.vehicleCategory && { vehicleCategory: input.vehicleCategory }),
+    ...(input.vehicleTitle && { vehicleTitle: input.vehicleTitle }),
+    ...(input.paymentMethod && { paymentMethod: input.paymentMethod }),
+    ...(input.currency && { currency: input.currency }),
+    
+    // Service-specific data
+    ...(input.packageDetails && { packageDetails: input.packageDetails }),
+    ...(input.towingDetails && { towingDetails: input.towingDetails }),
+    ...(input.truckDetails && { truckDetails: input.truckDetails }),
+    
+    // Promo
+    ...(input.promoCode && { promoCode: input.promoCode }),
+    ...(input.promoDiscount && { promoDiscount: input.promoDiscount }),
+    ...(input.notes && { notes: input.notes }),
+    
+    // Stops if any
+    ...(input.stops && input.stops.length > 0 && { stops: input.stops }),
   };
 
-  // Remove undefined fields
+  // Remove undefined and null fields (except driverId which should be null)
   const cleanOrder = Object.fromEntries(
-    Object.entries(order).filter(([, v]) => v !== undefined)
+    Object.entries(order).filter(([key, v]) => v !== undefined && (key === 'driverId' || v !== null))
   );
 
   const docRef = await addDoc(collection(db, 'orders'), cleanOrder);

@@ -5,21 +5,14 @@ import { RideRequest, UserProfile, DriverInfo, ChatMessage, DriverLocation } fro
 const TEST_DRIVER_ID = 'T8GhAVunanZmkz3QMfPZfRsCdzJ2';
 
 class FirebaseService {
-  async createRideRequest(rideData: Omit<RideRequest, 'id' | 'timestamp'>): Promise<string> {
-    const rideRequest: Omit<RideRequest, 'id'> = {
-      ...rideData,
-      timestamp: Date.now(),
-    };
-
-    const ridesRef = ref(database, 'rides');
-    const newRideRef = push(ridesRef);
-    const rideId = newRideRef.key!;
-
-    await set(newRideRef, rideRequest);
-    await set(ref(database, `rideRequests/${rideId}`), rideRequest);
-    await set(ref(database, `drivers/${TEST_DRIVER_ID}/incoming/${rideId}`), rideRequest);
-
-    return rideId;
+  /**
+   * @deprecated Use createOrder from orderService instead
+   * This method is kept for backward compatibility but should not be used
+   * All new orders should go through the unified orders collection in Firestore
+   */
+  async createRideRequest(_rideData: Omit<RideRequest, 'id' | 'timestamp'>): Promise<string> {
+    console.warn('[v0] DEPRECATED: createRideRequest is deprecated. Use createOrder from orderService instead.');
+    throw new Error('createRideRequest is deprecated. Use createOrder from orderService instead.');
   }
 
   // Update ride status (do one atomic write to the status property)

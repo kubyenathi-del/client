@@ -21,7 +21,7 @@ export const CurrentRideBar: React.FC<CurrentRideBarProps> = ({ driverName, carM
   const getStatusText = () => {
     if (status === 'accepted') return 'Current Ride';
     if (status === 'arrived') return 'Driver Arrived';
-    if (status === 'started') return 'On Trip';
+    if (status === 'in_progress') return 'On Trip';
     return 'Current Ride';
   };
 
@@ -36,11 +36,11 @@ export const CurrentRideBar: React.FC<CurrentRideBarProps> = ({ driverName, carM
       whileTap={{ scale: 0.98 }}
     >
       <div className="flex items-center space-x-3 min-w-[200px]">
-        <div className="w-10 h-10 bg-gradient-to-br from-green-400 to-green-600 rounded-full flex items-center justify-center">
+        <div className="w-10 h-10 bg-gradient-to-br from-[#7B5EFF] to-[#5B2EFF] rounded-full flex items-center justify-center">
           <Car size={20} className="text-white" />
         </div>
         <div className="flex-1">
-          <p className="text-xs font-semibold text-green-600 uppercase tracking-wide">{getStatusText()}</p>
+          <p className="text-xs font-semibold text-[#5B2EFF] uppercase tracking-wide">{getStatusText()}</p>
           <p className="text-sm font-bold text-gray-900 truncate">{driverName}</p>
           <p className="text-xs text-gray-500 truncate">{carModel} • {eta}</p>
         </div>

@@ -41,20 +41,27 @@ export const WaitingForDriver: React.FC<WaitingForDriverProps> = ({
   const { 
     orderType = 'ride', 
     requestId, 
+    orderId: stateOrderId,
     orderData = {},
     useFirestore = false // Flag to determine which DB to use
   } = location.state || {};
   
   const isFood = orderType === 'food';
-  const isService = orderType === 'service';
+  // Services that use the ride-like flow (no store)
+  const isRideLikeService = orderType === 'package' || orderType === 'towing' || orderType === 'truck';
+  const isService = orderType === 'service' || isRideLikeService;
   const isRide = orderType === 'ride';
-  const orderId = requestId || currentRideId;
+  const orderId = stateOrderId || requestId || currentRideId;
 
-  const finalDestination = isService ? orderData.destinationAddress : (isFood ? orderData.destinationAddress : (orderData.destination || destination));
-  const finalPickup = isService ? orderData.pickupAddress : (isFood ? orderData.pickupAddress : (orderData.pickup || pickup));
+  const finalDestination = isService ? (orderData.destinationAddress || orderData.destination) : (isFood ? orderData.destinationAddress : (orderData.destination || destination));
+  const finalPickup = isService ? (orderData.pickupAddress || orderData.pickup) : (isFood ? orderData.pickupAddress : (orderData.pickup || pickup));
   const finalStops = isService ? (orderData.stops || []) : (isFood ? (orderData.stops || []) : (orderData.stops || stops));
-  const finalCarType = isService ? orderData.vehicleClass : (isFood ? orderData.deliveryMode?.label : (orderData.rideName || carType));
-  const finalPrice = isService ? orderData.pricing?.basePrice : (isFood ? orderData.totalPrice : (orderData.estimatedPrice || price));
+  const finalCarType = isService 
+    ? (orderData.vehicleClass || orderData.vehicleTitle || orderData.vehicleCategory) 
+    : (isFood ? orderData.deliveryMode?.label : (orderData.vehicleTitle || orderData.rideName || carType));
+  const finalPrice = isService 
+    ? (orderData.pricing?.basePrice || orderData.price || orderData.total) 
+    : (isFood ? orderData.totalPrice : (orderData.price || orderData.estimatedPrice || price));
 
   // Progress timer for scanning animation
   useEffect(() => {
@@ -162,7 +169,13 @@ export const WaitingForDriver: React.FC<WaitingForDriverProps> = ({
           >
             Cancel
           </button>
-          <h2 className="text-gray-800 font-bold">Finding {isService ? 'service provider' : (isFood ? 'delivery driver' : 'driver')}</h2>
+          <h2 className="text-gray-800 font-bold">
+            Finding {orderType === 'package' ? 'courier' : 
+                     orderType === 'towing' ? 'tow truck' : 
+                     orderType === 'truck' ? 'truck' : 
+                     isService ? 'service provider' : 
+                     isFood ? 'delivery driver' : 'driver'}
+          </h2>
           <div className="w-8" />
         </div>
       </motion.div>

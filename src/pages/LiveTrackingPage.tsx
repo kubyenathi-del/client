@@ -182,7 +182,7 @@ export const LiveTrackingPage: React.FC = () => {
   return (
     <div className="min-h-screen bg-gray-100 relative">
       {/* Map Placeholder Background */}
-      <div className="absolute inset-0 bg-gradient-to-br from-amber-50 via-green-50 to-blue-50">
+      <div className="absolute inset-0 bg-gradient-to-br from-amber-50 via-[#F3EEFF] to-blue-50">
         {/* Map placeholder with roads pattern */}
         <div className="absolute inset-0 opacity-40">
           <svg className="w-full h-full" xmlns="http://www.w3.org/2000/svg">
@@ -247,10 +247,10 @@ export const LiveTrackingPage: React.FC = () => {
           className="absolute top-[55%] right-[15%] transform translate-x-1/2 -translate-y-1/2"
         >
           <div className="relative">
-            <div className="w-12 h-12 bg-green-500 rounded-xl flex items-center justify-center shadow-lg">
+            <div className="w-12 h-12 bg-[#5B2EFF] rounded-xl flex items-center justify-center shadow-lg">
               <Home size={24} className="text-white" />
             </div>
-            <div className="absolute -bottom-2 left-1/2 transform -translate-x-1/2 w-0 h-0 border-l-[8px] border-r-[8px] border-t-[10px] border-l-transparent border-r-transparent border-t-green-500" />
+            <div className="absolute -bottom-2 left-1/2 transform -translate-x-1/2 w-0 h-0 border-l-[8px] border-r-[8px] border-t-[10px] border-l-transparent border-r-transparent border-t-[#5B2EFF]" />
           </div>
         </motion.div>
 
@@ -262,7 +262,7 @@ export const LiveTrackingPage: React.FC = () => {
             transition={{ duration: 1.5, ease: 'easeInOut' }}
             d="M 20% 35% Q 35% 45%, 45% 50% T 85% 55%"
             fill="none"
-            stroke="#22c55e"
+            stroke="#5B2EFF"
             strokeWidth="4"
             strokeDasharray="8 8"
             className="opacity-60"
@@ -292,7 +292,7 @@ export const LiveTrackingPage: React.FC = () => {
             animate={{ opacity: 1 }}
             className="text-gray-600 mt-1"
           >
-            Arriving in <span className="font-semibold text-green-600">{eta}</span>
+            Arriving in <span className="font-semibold text-[#5B2EFF]">{eta}</span>
           </motion.p>
         </div>
       </motion.div>
@@ -352,7 +352,7 @@ export const LiveTrackingPage: React.FC = () => {
                 whileTap={{ scale: 0.9 }}
                 whileHover={{ scale: 1.05 }}
                 onClick={handleCall}
-                className="w-11 h-11 bg-green-500 rounded-full flex items-center justify-center shadow-lg hover:bg-green-600 transition-colors"
+                className="w-11 h-11 bg-[#5B2EFF] rounded-full flex items-center justify-center shadow-lg hover:bg-[#4A24D9] transition-colors"
               >
                 <Phone size={20} className="text-white" />
               </motion.button>

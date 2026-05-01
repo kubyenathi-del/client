@@ -9,6 +9,7 @@ import { auth } from '../config/firebase';
 import { 
   createOrder, 
   ServiceType,
+  CategoryType,
   CreateOrderInput 
 } from '../services/orderService';
 
@@ -114,50 +115,108 @@ export const ConfirmOrder: React.FC<ConfirmOrderProps> = ({
 
   /**
    * Unified order creation for all service types
-   * Uses the new orders collection via orderService
+   * Uses the EXACT document structure from specification:
+   * 
+   * SERVICE MAPPING:
+   * - Ride: serviceType = "ride"
+   * - Food: serviceType = "courier", category = "food"
+   * - Clothes: serviceType = "courier", category = "clothes"
+   * - Package: serviceType = "courier", category = "package"
+   * - Hardware: serviceType = "delivery", category = "hardware"
+   * - Truck: serviceType = "delivery_truck"
+   * - Towing: serviceType = "towing"
    */
   const createUnifiedOrder = async (): Promise<string> => {
     const currentUser = auth.currentUser;
     const userId = currentUser?.uid || profile?.id || 'guest';
+    const userName = currentUser?.displayName || profile?.name || '';
+    const userEmail = currentUser?.email || profile?.email || '';
 
-    // Determine service type
+    // Determine serviceType and category based on the exact specification
     let svcType: ServiceType = 'ride';
-    if (serviceType === 'package') svcType = 'package';
-    else if (serviceType === 'towing') svcType = 'towing';
-    else if (serviceType === 'truck') svcType = 'truck';
-    else if (isDelivery || isFood) svcType = (type as ServiceType) || 'food';
+    let category: CategoryType | undefined = undefined;
+    let subType: string | undefined = undefined;
 
-    // Build order input
+    // Map to exact spec: serviceType + category
+    if (serviceType === 'package') {
+      svcType = 'courier';
+      category = 'package';
+      subType = vehicle?.id || 'motorbike';
+    } else if (serviceType === 'towing') {
+      svcType = 'towing';
+      subType = vehicle?.id || extraSelection || 'flatbed';
+    } else if (serviceType === 'truck') {
+      svcType = 'delivery_truck';
+      subType = vehicle?.id || extraSelection || 'closed';
+    } else if (isFood || type === 'food') {
+      svcType = 'courier';
+      category = 'food';
+      subType = orderData.deliveryMode?.id || 'motorbike';
+    } else if (type === 'clothes') {
+      svcType = 'courier';
+      category = 'clothes';
+      subType = orderData.deliveryMode?.id || 'motorbike';
+    } else if (isDelivery || type === 'hardware') {
+      svcType = 'delivery';
+      category = 'hardware';
+      subType = orderData.deliveryMode?.id || 'car';
+    } else if (isRide) {
+      svcType = 'ride';
+      // For rides, subType is the vehicle class (economy, premium, xl, etc.)
+      subType = rideData?.pricingId || rideData?.vehicleCategory || 'economy';
+    }
+
+    // Build order input with EXACT document structure
     const orderInput: CreateOrderInput = {
+      // User info
       userId,
+      userName,
+      userEmail,
+      
+      // Service identification (REQUIRED)
       serviceType: svcType,
-      pickup: {
-        address: finalPickup || pickupAddress || '',
-        lat: pickupCoords?.lat || userLocation.lat || 0,
-        lng: pickupCoords?.lng || userLocation.lng || 0,
-      },
-      dropoff: {
-        address: finalDestination || destinationAddress || '',
-        lat: destinationCoords?.lat || 0,
-        lng: destinationCoords?.lng || 0,
-      },
+      category,
+      subType,
+      selectedVehicle: isRide ? rideData?.pricingId : (vehicle?.id || orderData.deliveryMode?.id || ''),
+      
+      // Locations (exact spec format)
+      pickupAddress: finalPickup || pickupAddress || '',
+      destinationAddress: finalDestination || destinationAddress || '',
+      pickupLat: pickupCoords?.lat || userLocation.lat || null,
+      pickupLng: pickupCoords?.lng || userLocation.lng || null,
+      dropLat: destinationCoords?.lat || null,
+      dropLng: destinationCoords?.lng || null,
+      
+      // Pricing
+      fee: isRide ? rideData?.estimatedPrice : (vehicle?.price || orderData.deliveryFee || 0),
+      subtotal: orderData.subtotal || orderData.foodSubtotal || 0,
+      total: isRide ? rideData?.estimatedPrice : (orderData.totalPrice || vehicle?.price || 0),
+      
+      // Trip info
+      estimatedTime: isRide 
+        ? parseInt(rideData?.eta?.replace(' min', '') || '10') 
+        : (parseInt(orderData.deliveryMode?.time) || vehicle?.eta || 20),
+      
+      // Store info (for store-based orders)
+      storeId: orderData.storeId || '',
+      storeName: orderData.storeName || '',
+      
+      // Stops
       stops: (finalStops || []).map((stop: string) => ({
         address: stop,
         lat: 0,
         lng: 0,
       })),
-      vehicleCategory: isRide ? rideData.vehicleCategory : (vehicle?.id || vehicle?.name || orderData.deliveryMode?.id || ''),
-      vehicleTitle: isRide ? rideData.name : (vehicle?.name || orderData.deliveryMode?.label || ''),
-      price: isRide ? rideData.estimatedPrice : (vehicle?.price || orderData.totalPrice || 0),
-      currency: 'ZAR',
-      estimatedDuration: isRide 
-        ? parseInt(rideData.eta?.replace(' min', '') || '10') 
-        : (parseInt(orderData.deliveryMode?.time) || vehicle?.eta || 20),
+      
+      // Legacy fields for backward compatibility
+      vehicleCategory: isRide ? rideData?.vehicleCategory : (vehicle?.id || vehicle?.name || orderData.deliveryMode?.id || ''),
+      vehicleTitle: isRide ? rideData?.name : (vehicle?.name || orderData.deliveryMode?.label || ''),
       paymentMethod: 'cash',
+      currency: 'ZAR',
     };
 
-    // Add service-specific data
-    if (isDelivery || isFood) {
+    // Add items for store-based orders (food, clothes, hardware)
+    if (isDelivery || isFood || category === 'food' || category === 'clothes' || category === 'hardware') {
       const cleanItems = (orderData.items || []).map((item: any) => ({
         id: item.id || '',
         name: item.name || '',
@@ -167,10 +226,12 @@ export const ConfirmOrder: React.FC<ConfirmOrderProps> = ({
         storeName: orderData.storeName || '',
         storeId: orderData.storeId || '',
       }));
-      orderInput.cartItems = cleanItems;
+      orderInput.items = cleanItems;
+      orderInput.kg = orderData.kg || '';
     }
 
-    if (serviceType === 'package') {
+    // Add service-specific data
+    if (serviceType === 'package' || category === 'package') {
       orderInput.packageDetails = {
         description: extraSelection || '',
         weight: extraSelection || '',
@@ -179,21 +240,23 @@ export const ConfirmOrder: React.FC<ConfirmOrderProps> = ({
       };
     }
 
-    if (serviceType === 'towing') {
+    if (serviceType === 'towing' || svcType === 'towing') {
       orderInput.towingDetails = {
         vehicleMake: extraSelection || '',
         vehicleModel: '',
         issue: '',
       };
+      orderInput.vehicleType = extraSelection || '';
     }
 
-    if (serviceType === 'truck') {
+    if (serviceType === 'truck' || svcType === 'delivery_truck') {
       orderInput.truckDetails = {
         loadDescription: extraSelection || '',
       };
+      orderInput.truckType = extraSelection || vehicle?.id || '';
     }
 
-    // Create the order
+    // Create the order in the unified orders collection
     const orderId = await createOrder(orderInput);
     return orderId;
   };
@@ -221,23 +284,38 @@ export const ConfirmOrder: React.FC<ConfirmOrderProps> = ({
         onRideCreated(orderId);
       }
 
-      // Determine navigation destination
-      const isDeliveryType = isDelivery || isFood;
-      const navigateTo = isDeliveryType ? '/order-tracking' : '/waiting-for-driver';
+      // Determine navigation destination based on SERVICE FLOW:
+      // RIDE-LIKE FLOW (no store): ride, package, towing, truck -> /waiting-for-driver
+      // STORE FLOW: food, clothes, hardware -> /order-tracking
+      const isStoreFlow = isDelivery || isFood || type === 'food' || type === 'clothes' || type === 'hardware';
+      const isRideLikeFlow = isRide || serviceType === 'package' || serviceType === 'towing' || serviceType === 'truck';
+      
+      const navigateTo = isStoreFlow ? '/order-tracking' : '/waiting-for-driver';
 
       navigate(navigateTo, {
         state: {
           orderId,
-          orderType: isService ? serviceType : (isDeliveryType ? (type || 'food') : 'ride'),
+          orderType: isService ? serviceType : (isStoreFlow ? (type || 'food') : 'ride'),
           orderData: {
             pickup: finalPickup || pickupAddress,
             destination: finalDestination || destinationAddress,
+            pickupAddress: finalPickup || pickupAddress,
+            destinationAddress: finalDestination || destinationAddress,
             stops: finalStops,
             vehicleCategory: isRide ? rideData?.vehicleCategory : (vehicle?.id || vehicle?.name || orderData.deliveryMode?.id),
             vehicleTitle: isRide ? rideData?.name : (vehicle?.name || orderData.deliveryMode?.label),
             price: isRide ? rideData?.estimatedPrice : (vehicle?.price || orderData.totalPrice),
             eta: isRide ? rideData?.eta : (vehicle?.eta || orderData.deliveryMode?.time),
-            status: 'pending'
+            status: 'pending',
+            // Include store info for store flow
+            ...(isStoreFlow && {
+              storeName: orderData.storeName,
+              storeId: orderData.storeId,
+              items: orderData.items,
+              subtotal: orderData.subtotal || orderData.foodSubtotal,
+              deliveryFee: orderData.deliveryFee,
+              totalPrice: orderData.totalPrice
+            })
           }
         }
       });

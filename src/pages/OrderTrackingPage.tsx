@@ -309,7 +309,7 @@ export const OrderTrackingPage: React.FC = () => {
                           initial={{ height: 0 }}
                           animate={{ height: isCompleted ? '100%' : '0%' }}
                           transition={{ duration: 0.5, ease: 'easeOut' }}
-                          className="bg-green-500 w-full"
+                          className="bg-[#5B2EFF] w-full"
                         />
                       </div>
                     )}
@@ -322,16 +322,16 @@ export const OrderTrackingPage: React.FC = () => {
                           ? { 
                               scale: [1, 1.15, 1], 
                               opacity: 1,
-                              boxShadow: ['0 0 0 0 rgba(34, 197, 94, 0.4)', '0 0 0 8px rgba(34, 197, 94, 0)', '0 0 0 0 rgba(34, 197, 94, 0.4)']
+                              boxShadow: ['0 0 0 0 rgba(91, 46, 255, 0.4)', '0 0 0 8px rgba(91, 46, 255, 0)', '0 0 0 0 rgba(91, 46, 255, 0.4)']
                             } 
                           : { scale: 1, opacity: 1 }
                       }
                       transition={isCurrent ? { repeat: Infinity, duration: 2, ease: 'easeInOut' } : { duration: 0.3 }}
                       className={`relative z-10 w-8 h-8 rounded-full flex items-center justify-center transition-all duration-500 ${
                         isCompleted
-                          ? 'bg-green-500 text-white'
+                          ? 'bg-[#5B2EFF] text-white'
                           : isCurrent
-                          ? 'bg-green-500 text-white ring-4 ring-green-100'
+                          ? 'bg-[#5B2EFF] text-white ring-4 ring-[#F3EEFF]'
                           : 'bg-gray-200 text-gray-400'
                       }`}
                     >
@@ -375,7 +375,7 @@ export const OrderTrackingPage: React.FC = () => {
                               opacity: [0.7, 1, 0.7]
                             }}
                             transition={{ repeat: Infinity, duration: 1.5, ease: 'easeInOut' }}
-                            className="w-2 h-2 bg-green-500 rounded-full"
+                            className="w-2 h-2 bg-[#5B2EFF] rounded-full"
                           />
                           
                           {/* Loading dots for searching */}
@@ -394,7 +394,7 @@ export const OrderTrackingPage: React.FC = () => {
                                     delay: i * 0.15,
                                     ease: 'easeInOut'
                                   }}
-                                  className="w-1.5 h-1.5 bg-green-500 rounded-full"
+                                  className="w-1.5 h-1.5 bg-[#5B2EFF] rounded-full"
                                 />
                               ))}
                             </div>

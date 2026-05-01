@@ -377,7 +377,7 @@ export const DriverComing: React.FC<DriverComingProps> = ({
           {/* Cancel + Message Row */}
           <motion.div className="bg-gray-50 rounded-xl p-4">
             <div className="flex items-center justify-between">
-              {rideStatus !== 'arrived' && rideStatus !== 'started' && (
+              {rideStatus !== 'arrived' && rideStatus !== 'in_progress' && (
                 <button onClick={handleCancelClick} className="text-sm text-red-600 font-medium hover:text-red-700 transition-colors">
                   Cancel ride
                 </button>
@@ -392,7 +392,7 @@ export const DriverComing: React.FC<DriverComingProps> = ({
                   ]
                 }}
                 transition={{ repeat: Infinity, duration: 1, repeatDelay: 4 }}
-                className={`text-sm text-gray-700 text-center ${rideStatus === 'arrived' || rideStatus === 'started' ? 'flex-1 text-left' : 'flex-1'}`}
+                className={`text-sm text-gray-700 text-center ${rideStatus === 'arrived' || rideStatus === 'in_progress' ? 'flex-1 text-left' : 'flex-1'}`}
               >
                 Tap the message icon to chat with your driver
               </motion.p>

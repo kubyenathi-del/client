@@ -112,7 +112,7 @@ function AppContent() {
           navigate('/driver-coming');
         }
 
-        if (statusData.status === 'arrived' || statusData.status === 'started') {
+        if (statusData.status === 'arrived' || statusData.status === 'in_progress') {
           if (location.pathname !== '/driver-coming') {
             navigate('/driver-coming');
           }
@@ -238,7 +238,7 @@ function AppContent() {
   };
 
   const isRideActive = () => {
-    return rideStatus === 'accepted' || rideStatus === 'arrived' || rideStatus === 'started';
+    return rideStatus === 'accepted' || rideStatus === 'arrived' || rideStatus === 'in_progress';
   };
 
   const isPending = () => {

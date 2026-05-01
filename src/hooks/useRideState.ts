@@ -19,7 +19,7 @@ export function useRideState(userId: string | null) {
       const status = statusData.status;
       setRideStatus(status);
 
-      const active = ['accepted', 'arrived', 'on_trip', 'started'].includes(status);
+      const active = ['accepted', 'arrived', 'on_trip', 'in_progress'].includes(status);
       setIsActiveRide(active);
 
       if (active) {

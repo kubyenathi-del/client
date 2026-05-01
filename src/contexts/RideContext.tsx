@@ -42,7 +42,7 @@ export const RideProvider: React.FC<RideProviderProps> = ({ rideId, children }) 
     return () => unsubscribe();
   }, [rideId]);
 
-  const isRideActive = rideStatus === 'pending' || rideStatus === 'accepted' || rideStatus === 'arrived' || rideStatus === 'started' || rideStatus === 'on_trip';
+  const isRideActive = rideStatus === 'pending' || rideStatus === 'accepted' || rideStatus === 'arrived' || rideStatus === 'in_progress' || rideStatus === 'on_trip';
 
   return (
     <RideContext.Provider value={{ currentRide, setCurrentRide, isRideActive, rideStatus }}>
