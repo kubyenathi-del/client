@@ -107,9 +107,10 @@ export interface Order {
   
   // REQUIRED: Service identification (exact spec)
   serviceType: ServiceType;
+  dispatchService?: string; // Backend dispatch key: e.g., "ride_aletwende", "courier_food_motorbike", "towing_flatbed"
   category?: CategoryType;  // Required for courier → "food"|"clothes"|"package", delivery → "hardware"
   subType?: SubType;        // Vehicle class: "economy", "premium", "motorbike", "flatbed", etc.
-  selectedVehicle?: string; // pricingCategory
+  selectedVehicle?: string; // pricingCategory (UI card selection)
   
   // Locations (exact spec)
   pickupAddress: string;
@@ -207,13 +208,16 @@ export interface CreateOrderInput {
   userEmail?: string;
   serviceType: ServiceType;
   
+  // Dispatch service key for backend matching (REQUIRED for driver dispatch)
+  dispatchService?: string; // e.g., "ride_aletwende", "courier_food_motorbike"
+  
   // Category is REQUIRED for courier and delivery
   category?: CategoryType;
   
   // SubType for vehicle class
   subType?: SubType;
   
-  // Selected vehicle (pricingCategory)
+  // Selected vehicle (pricingCategory - UI card selection)
   selectedVehicle?: string;
   
   // Locations (new format)
